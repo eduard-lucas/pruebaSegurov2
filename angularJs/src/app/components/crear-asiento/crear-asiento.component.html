@@ -97,79 +97,84 @@
               </tr>
             </thead>
             <tbody formArrayName="lineas">
-              <tr *ngFor="let control of lineas.controls; let i = index" [formGroupName]="i"
-                  [class.table-danger]="lineaErrors[i] !== null">
-                <!-- Selector Cuenta -->
-                <td>
-                  <select formControlName="cuenta_contable_id" class="form-select border-2" style="border-radius: 8px;"
-                          [class.border-danger]="lineaErrors[i] !== null">
-                    <option value="" disabled>Seleccione una cuenta...</option>
-                    <option *ngFor="let cuenta of cuentas" [value]="cuenta.id">
-                      {{ cuenta.name }}
-                    </option>
-                  </select>
+              <ng-container *ngFor="let control of lineas.controls; let i = index">
+                <tr [formGroupName]="i"
+                    [class.table-danger]="lineaErrors[i] !== null">
+                  <!-- Selector Cuenta -->
+                  <td>
+                    <select formControlName="cuenta_contable_id" class="form-select border-2" style="border-radius: 8px;"
+                            [class.border-danger]="lineaErrors[i] !== null">
+                      <option value="" disabled>Seleccione una cuenta...</option>
+                      <option *ngFor="let cuenta of cuentas" [value]="cuenta.id">
+                        {{ cuenta.name }}
+                      </option>
+                    </select>
 
-                  <!-- Etiqueta dinámica de naturaleza contable -->
-                  <ng-container *ngIf="getEtiquetaNaturaleza(i) as etiqueta">
-                    <span class="badge mt-1 px-2 py-1 fw-semibold"
-                          [class.bg-primary]="etiqueta === '(Debe)'"
-                          [class.bg-success]="etiqueta === '(Haber)'">
-                      <i class="bi me-1"
-                         [class.bi-arrow-left-right]="etiqueta === '(Debe)'"
-                         [class.bi-arrow-left-right]="etiqueta === '(Haber)'"></i>
-                      Naturaleza {{ etiqueta }}
-                    </span>
-                  </ng-container>
+                    <!-- Etiqueta dinámica de naturaleza contable -->
+                    <ng-container *ngIf="getEtiquetaNaturaleza(i) as etiqueta">
+                      <span class="badge mt-1 px-2 py-1 fw-semibold"
+                            [class.bg-primary]="etiqueta === '(Debe)'"
+                            [class.bg-success]="etiqueta === '(Haber)'"
+                            [class.bg-info]="etiqueta === '(Debe/Haber)'"
+                            [class.text-dark]="etiqueta === '(Debe/Haber)'">
+                        <i class="bi me-1"
+                           [class.bi-arrow-left-right]="etiqueta === '(Debe)'"
+                           [class.bi-arrow-left-right]="etiqueta === '(Haber)'"
+                           [class.bi-bank]="etiqueta === '(Debe/Haber)'"></i>
+                        Naturaleza {{ etiqueta }}
+                      </span>
+                    </ng-container>
 
-                  <div *ngIf="control.get('cuenta_contable_id')?.touched && control.get('cuenta_contable_id')?.invalid"
-                       class="text-danger small mt-1">
-                    Cuenta requerida.
-                  </div>
-                </td>
+                    <div *ngIf="control.get('cuenta_contable_id')?.touched && control.get('cuenta_contable_id')?.invalid"
+                         class="text-danger small mt-1">
+                      Cuenta requerida.
+                    </div>
+                  </td>
 
-                <!-- Debe -->
-                <td>
-                  <input type="number" formControlName="debe"
-                         class="form-control border-2 text-end"
-                         [class.border-danger]="lineaErrors[i] !== null"
-                         min="0" step="0.01" style="border-radius: 8px;">
-                  <div *ngIf="control.get('debe')?.touched && control.get('debe')?.invalid" class="text-danger small mt-1">
-                    Monto inválido.
-                  </div>
-                </td>
+                  <!-- Debe -->
+                  <td>
+                    <input type="number" formControlName="debe"
+                           class="form-control border-2 text-end"
+                           [class.border-danger]="lineaErrors[i] !== null"
+                           min="0" step="0.01" style="border-radius: 8px;">
+                    <div *ngIf="control.get('debe')?.touched && control.get('debe')?.invalid" class="text-danger small mt-1">
+                      Monto inválido.
+                    </div>
+                  </td>
 
-                <!-- Haber -->
-                <td>
-                  <input type="number" formControlName="haber"
-                         class="form-control border-2 text-end"
-                         [class.border-danger]="lineaErrors[i] !== null"
-                         min="0" step="0.01" style="border-radius: 8px;">
-                  <div *ngIf="control.get('haber')?.touched && control.get('haber')?.invalid" class="text-danger small mt-1">
-                    Monto inválido.
-                  </div>
-                </td>
+                  <!-- Haber -->
+                  <td>
+                    <input type="number" formControlName="haber"
+                           class="form-control border-2 text-end"
+                           [class.border-danger]="lineaErrors[i] !== null"
+                           min="0" step="0.01" style="border-radius: 8px;">
+                    <div *ngIf="control.get('haber')?.touched && control.get('haber')?.invalid" class="text-danger small mt-1">
+                      Monto inválido.
+                    </div>
+                  </td>
 
-                <!-- Acciones -->
-                <td class="text-center">
-                  <button type="button" class="btn btn-outline-danger border-0 rounded-circle"
-                          (click)="removerLinea(i)" title="Eliminar fila">
-                    <i class="bi bi-trash-fill fs-5"></i>
-                  </button>
-                </td>
-              </tr>
+                  <!-- Acciones -->
+                  <td class="text-center">
+                    <button type="button" class="btn btn-outline-danger border-0 rounded-circle"
+                            (click)="removerLinea(i)" title="Eliminar fila">
+                      <i class="bi bi-trash-fill fs-5"></i>
+                    </button>
+                  </td>
+                </tr>
 
-              <!-- Fila de error de naturaleza por línea -->
-              <tr *ngIf="lineaErrors[i] !== null" [formGroupName]="i">
-                <td colspan="4" class="py-1 px-3 border-0">
-                  <div class="alert alert-warning border-0 py-2 px-3 m-0 rounded-3 d-flex align-items-start gap-2"
-                       style="background: rgba(245,158,11,0.1); border-left: 3px solid #f59e0b !important;">
-                    <i class="bi bi-exclamation-triangle-fill text-warning mt-1 flex-shrink-0"></i>
-                    <span class="small fw-semibold text-warning-dark" style="color: #92400e;">
-                      {{ lineaErrors[i] }}
-                    </span>
-                  </div>
-                </td>
-              </tr>
+                <!-- Fila de error de naturaleza por línea -->
+                <tr *ngIf="lineaErrors[i] !== null" [formGroupName]="i">
+                  <td colspan="4" class="py-1 px-3 border-0">
+                    <div class="alert alert-warning border-0 py-2 px-3 m-0 rounded-3 d-flex align-items-start gap-2"
+                         style="background: rgba(245,158,11,0.1); border-left: 3px solid #f59e0b !important;">
+                      <i class="bi bi-exclamation-triangle-fill text-warning mt-1 flex-shrink-0"></i>
+                      <span class="small fw-semibold text-warning-dark" style="color: #92400e;">
+                        {{ lineaErrors[i] }}
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+              </ng-container>
             </tbody>
           </table>
         </div>

@@ -25,9 +25,16 @@ export class ColaAsientosComponent implements OnInit {
   usuarioRole: string = '';
   usuarioEmail: string = '';
 
+  // Control de filas colapsables para los detalles de asientos
+  asientosExpandidos: { [key: number]: boolean } = {};
+
   errorMessage: string | null = null;
   successMessage: string | null = null;
   loadingAccion: boolean = false;
+
+  toggleAsiento(asientoId: number): void {
+    this.asientosExpandidos[asientoId] = !this.asientosExpandidos[asientoId];
+  }
 
   // Propiedades del Modal de Reverso y Corrección
   asientoSeleccionado: any = null;
@@ -43,11 +50,16 @@ export class ColaAsientosComponent implements OnInit {
       return;
     }
 
-    const user = this.authService.getUsuario();
-    if (user) {
-      this.usuarioRole = user.role;
-      this.usuarioEmail = user.email;
-    }
+    // Suscribirse de manera reactiva al usuario para evitar desfases de carga de roles
+    this.authService.usuario$.subscribe((user) => {
+      if (user) {
+        this.usuarioRole = user.role;
+        this.usuarioEmail = user.email;
+      } else {
+        this.usuarioRole = '';
+        this.usuarioEmail = '';
+      }
+    });
 
     // Suscribirse a la cola reactiva de asientos
     this.asientoService.asientos$.subscribe((data) => {
@@ -116,6 +128,14 @@ export class ColaAsientosComponent implements OnInit {
     this.desescuadradoCorr = diff > 0.009 || (this.totalDebeCorr === 0 && this.totalHaberCorr === 0);
   }
 
+  listarAsientos(): void {
+    this.asientoService.listarAsientos();
+  }
+
+  contabilizarAsiento(id: number) {
+    this.asientoService.contabilizar(id).subscribe(() => this.listarAsientos());
+  }
+
   // Abre el flujo de cambio de estado o el modal
   gestionarCambioEstado(asiento: any): void {
     if (this.usuarioRole !== 'contador') {
@@ -123,22 +143,8 @@ export class ColaAsientosComponent implements OnInit {
     }
 
     if (asiento.estado === 'Borrador') {
-      // Contabilizar directamente
-      if (confirm(`¿Está seguro de contabilizar el asiento ${asiento.numero_secuencial}?`)) {
-        this.loadingAccion = true;
-        this.asientoService.cambiarEstado(asiento.id, 'Contabilizado').subscribe({
-          next: () => {
-            this.loadingAccion = false;
-            this.successMessage = `Asiento ${asiento.numero_secuencial} contabilizado exitosamente.`;
-            setTimeout(() => this.successMessage = null, 4000);
-          },
-          error: (err) => {
-            this.loadingAccion = false;
-            this.errorMessage = err.error?.error || 'Error al contabilizar el asiento.';
-            setTimeout(() => this.errorMessage = null, 5000);
-          }
-        });
-      }
+      // Contabilizar directamente (como fallback por compatibilidad)
+      this.contabilizarAsiento(asiento.id);
     } else if (asiento.estado === 'Contabilizado') {
       // Flujo de Reverso y Corrección
       this.abrirModalReverso(asiento);

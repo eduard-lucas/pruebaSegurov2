@@ -105,14 +105,64 @@ const getAsientoLineas = async (req, res) => {
 };
 
 // ─── Helper: normalización de sinónimos de naturaleza contable ───────────────
-const SINONIMOS_DEBE  = ['debe',  'activos',  'activo',  'gastos',  'gasto'];
-const SINONIMOS_HABER = ['haber', 'pasivos',  'pasivo',  'patrimonio', 'ingresos', 'ingreso'];
+const SINONIMOS_DEBE = ['debe', 'activos', 'activo', 'gastos', 'gasto'];
+const SINONIMOS_HABER = ['haber', 'pasivos', 'pasivo', 'patrimonio', 'ingresos', 'ingreso'];
 
 const normalizarNaturaleza = (accountType) => {
   const tipo = (accountType || '').toLowerCase().trim();
-  if (SINONIMOS_DEBE.includes(tipo))  return 'debe';
+  if (SINONIMOS_DEBE.includes(tipo)) return 'debe';
   if (SINONIMOS_HABER.includes(tipo)) return 'haber';
   return null; // naturaleza desconocida → no bloqueamos
+};
+
+// Helper reutilizable para validar la naturaleza y consistencia de las líneas de un asiento
+const validarLineasNaturaleza = async (lineas, clientOrPool) => {
+  const idsUnicos = [...new Set(lineas.map(l => l.cuenta_contable_id).filter(Boolean))];
+  if (idsUnicos.length === 0) return;
+
+  const placeholders = idsUnicos.map((_, i) => `$${i + 1}`).join(', ');
+  const cuentasRes = await clientOrPool.query(
+    `SELECT id, name, account_type FROM cuentas_contables WHERE id IN (${placeholders})`,
+    idsUnicos
+  );
+  const mapaCuentas = {};
+  cuentasRes.rows.forEach(c => { mapaCuentas[c.id] = c; });
+
+  for (let idx = 0; idx < lineas.length; idx++) {
+    const linea   = lineas[idx];
+    const cuenta  = mapaCuentas[linea.cuenta_contable_id];
+    if (!cuenta) continue;
+
+    const debe   = parseFloat(linea.debe  || 0);
+    const haber  = parseFloat(linea.haber || 0);
+    const nroLinea = idx + 1;
+
+    if (debe === 0 && haber === 0) {
+      throw new Error(`Línea ${nroLinea}: Debe registrar un monto mayor a cero en Debe o Haber.`);
+    }
+
+    if (debe > 0 && haber > 0) {
+      throw new Error(`Línea ${nroLinea}: No puede registrar montos en Debe y Haber simultáneamente en la misma línea.`);
+    }
+
+    const nombre = (cuenta.name || '').toLowerCase();
+    const esBancoOCaja = nombre.includes('banco') || nombre.includes('caja');
+
+    if (esBancoOCaja) {
+      // Bancos y Cajas pueden tener movimientos en ambas columnas (Debe o Haber)
+      continue;
+    }
+
+    const nat = normalizarNaturaleza(cuenta.account_type);
+    if (!nat) continue;
+
+    if (nat === 'debe' && (debe <= 0 || haber !== 0)) {
+      throw new Error(`Línea ${nroLinea}: La cuenta "${cuenta.name}" es de naturaleza DEBE. El monto debe registrarse en la columna Debe y Haber debe ser 0.`);
+    }
+    if (nat === 'haber' && (haber <= 0 || debe !== 0)) {
+      throw new Error(`Línea ${nroLinea}: La cuenta "${cuenta.name}" es de naturaleza HABER. El monto debe registrarse en la columna Haber y Debe debe ser 0.`);
+    }
+  }
 };
 
 // ─── Crear asiento (POST /api/asientos) ──────────────────────────────────────
@@ -125,7 +175,7 @@ const crearAsiento = async (req, res) => {
   }
 
   // 1. Validar partida doble
-  const sumaDebe  = lineas.reduce((sum, l) => sum + parseFloat(l.debe  || 0), 0);
+  const sumaDebe = lineas.reduce((sum, l) => sum + parseFloat(l.debe || 0), 0);
   const sumaHaber = lineas.reduce((sum, l) => sum + parseFloat(l.haber || 0), 0);
   if (Math.abs(sumaDebe - sumaHaber) > 0.009) {
     return res.status(400).json({
@@ -134,46 +184,10 @@ const crearAsiento = async (req, res) => {
   }
 
   // 2. ── VALIDACIÓN DE SEGURIDAD: naturaleza de cada cuenta ─────────────────
-  //    Consulta el account_type real desde la BD y verifica que el monto
-  //    esté en la columna correcta según su naturaleza contable.
-  const idsUnicos = [...new Set(lineas.map(l => l.cuenta_contable_id).filter(Boolean))];
-  if (idsUnicos.length > 0) {
-    try {
-      const placeholders = idsUnicos.map((_, i) => `$${i + 1}`).join(', ');
-      const cuentasRes = await pool.query(
-        `SELECT id, name, account_type FROM cuentas_contables WHERE id IN (${placeholders})`,
-        idsUnicos
-      );
-      const mapaCuentas = {};
-      cuentasRes.rows.forEach(c => { mapaCuentas[c.id] = c; });
-
-      for (let idx = 0; idx < lineas.length; idx++) {
-        const linea   = lineas[idx];
-        const cuenta  = mapaCuentas[linea.cuenta_contable_id];
-        if (!cuenta) continue; // cuenta no encontrada → la FK lo rechazará
-
-        const nat    = normalizarNaturaleza(cuenta.account_type);
-        const debe   = parseFloat(linea.debe  || 0);
-        const haber  = parseFloat(linea.haber || 0);
-        const nroLinea = idx + 1;
-
-        if (nat === 'debe' && (debe <= 0 || haber !== 0)) {
-          return res.status(400).json({
-            error: `Línea ${nroLinea}: La cuenta "${cuenta.name}" es de naturaleza DEBE. ` +
-                   `El monto debe registrarse en la columna Debe y Haber debe ser 0.`
-          });
-        }
-        if (nat === 'haber' && (haber <= 0 || debe !== 0)) {
-          return res.status(400).json({
-            error: `Línea ${nroLinea}: La cuenta "${cuenta.name}" es de naturaleza HABER. ` +
-                   `El monto debe registrarse en la columna Haber y Debe debe ser 0.`
-          });
-        }
-      }
-    } catch (validErr) {
-      console.error('Error en validación de naturaleza:', validErr);
-      return res.status(500).json({ error: 'Error al validar las cuentas contables.' });
-    }
+  try {
+    await validarLineasNaturaleza(lineas, pool);
+  } catch (validErr) {
+    return res.status(400).json({ error: validErr.message });
   }
   // ──────────────────────────────────────────────────────────────────────────
 
@@ -279,6 +293,14 @@ const cambiarEstadoAsiento = async (req, res) => {
         return res.status(400).json({ error: 'El asiento no está cuadrado y no se puede contabilizar.' });
       }
 
+      // Validar la naturaleza de cada cuenta antes de contabilizar
+      try {
+        await validarLineasNaturaleza(lineasRes.rows, client);
+      } catch (validErr) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ error: `No se puede contabilizar: ${validErr.message}` });
+      }
+
       // 3. Actualizar estado
       await client.query('UPDATE asientos_contables SET estado = \'Contabilizado\' WHERE id = $1', [id]);
       await client.query(
@@ -322,10 +344,10 @@ const cambiarEstadoAsiento = async (req, res) => {
         `INSERT INTO asientos_contables (numero_secuencial, tipo, fecha_registro, estado, periodo_contable_id, asiento_origen_id, descripcion_glosa) 
          VALUES ($1, 'Diario', $2, 'Contabilizado', $3, $4, $5) RETURNING id`,
         [
-          secuencialReverso, 
-          asiento.fecha_registro, 
-          asiento.periodo_contable_id, 
-          id, 
+          secuencialReverso,
+          asiento.fecha_registro,
+          asiento.periodo_contable_id,
+          id,
           `Reverso automático por anulación del asiento [ID: ${id}] (${asiento.numero_secuencial})`
         ]
       );
@@ -352,16 +374,19 @@ const cambiarEstadoAsiento = async (req, res) => {
         throw new Error(`El nuevo asiento de corrección no está cuadrado. Debe: $${sumaCorrDebe.toFixed(2)}, Haber: $${sumaCorrHaber.toFixed(2)}`);
       }
 
+      // Validar la naturaleza de cada cuenta de la corrección antes de registrar
+      await validarLineasNaturaleza(nuevoAsiento.lineas, client);
+
       const secuencialCorreccion = await generarSecuencial(nuevoAsiento.tipo, asiento.fecha_registro, client);
       const resCabCorreccion = await client.query(
         `INSERT INTO asientos_contables (numero_secuencial, tipo, fecha_registro, estado, periodo_contable_id, asiento_origen_id, descripcion_glosa) 
          VALUES ($1, $2, $3, 'Contabilizado', $4, $5, $6) RETURNING id`,
         [
-          secuencialCorreccion, 
-          nuevoAsiento.tipo, 
+          secuencialCorreccion,
+          nuevoAsiento.tipo,
           asiento.fecha_registro,
-          asiento.periodo_contable_id, 
-          id, 
+          asiento.periodo_contable_id,
+          id,
           nuevoAsiento.descripcion_glosa || `Corrección del asiento [ID: ${id}] (${asiento.numero_secuencial})`
         ]
       );
@@ -384,10 +409,10 @@ const cambiarEstadoAsiento = async (req, res) => {
       );
 
       await client.query('COMMIT');
-      return res.status(200).json({ 
-        message: 'Proceso de reverso y corrección completado con éxito.', 
-        reversoId, 
-        correccionId 
+      return res.status(200).json({
+        message: 'Proceso de reverso y corrección completado con éxito.',
+        reversoId,
+        correccionId
       });
     }
 
@@ -403,9 +428,85 @@ const cambiarEstadoAsiento = async (req, res) => {
   }
 };
 
+// Contabilizar asiento directamente (PUT /api/asientos/:id/contabilizar)
+const contabilizarAsiento = async (req, res) => {
+  const { id } = req.params;
+  const usuarioId = req.user.id;
+
+  // - Validación de Rol
+  if (req.user.role !== 'contador') {
+    return res.status(403).send('No autorizado');
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // Consultar el asiento
+    const asientoRes = await client.query('SELECT * FROM asientos_contables WHERE id = $1', [id]);
+    if (asientoRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Asiento contable no encontrado.' });
+    }
+
+    const asiento = asientoRes.rows[0];
+
+    if (asiento.estado !== 'Borrador') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'El asiento no está en estado Borrador.' });
+    }
+
+    // Validar periodo abierto
+    try {
+      await validarPeriodoAbierto(asiento.fecha_registro, client);
+    } catch (perErr) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: `No se puede contabilizar: ${perErr.message}` });
+    }
+
+    // Obtener líneas y verificar cuadre
+    const lineasRes = await client.query('SELECT * FROM lineas_asiento WHERE asiento_contable_id = $1', [id]);
+    const sumaDebe = lineasRes.rows.reduce((sum, l) => sum + parseFloat(l.debe || 0), 0);
+    const sumaHaber = lineasRes.rows.reduce((sum, l) => sum + parseFloat(l.haber || 0), 0);
+
+    // - Validación: Comprobar que suma(debe) === suma(haber)
+    if (sumaDebe.toFixed(2) !== sumaHaber.toFixed(2)) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'El asiento no está cuadrado y no se puede contabilizar.' });
+    }
+
+    // Validar la naturaleza de cada cuenta
+    try {
+      await validarLineasNaturaleza(lineasRes.rows, client);
+    } catch (validErr) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: `No se puede contabilizar: ${validErr.message}` });
+    }
+
+    // - Cambio de estado en DB
+    await client.query("UPDATE asientos_contables SET estado = 'Contabilizado' WHERE id = $1", [id]);
+    
+    // Insertar registro de historial
+    await client.query(
+      'INSERT INTO historial_asiento_contable (asiento_contable_id, estado, created_by) VALUES ($1, \'Contabilizado\', $2)',
+      [id, usuarioId]
+    );
+
+    await client.query('COMMIT');
+    res.status(200).json({ message: 'Asiento contabilizado exitosamente.', id });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error al contabilizar asiento:', error);
+    res.status(500).json({ error: error.message || 'Error interno al contabilizar el asiento.' });
+  } finally {
+    client.release();
+  }
+};
+
 module.exports = {
   getAsientos,
   getAsientoLineas,
   crearAsiento,
   cambiarEstadoAsiento,
+  contabilizarAsiento,
 };

@@ -48,7 +48,8 @@
         <table class="table table-hover align-middle mb-0">
           <thead class="bg-light text-secondary uppercase fw-semibold" style="font-size: 13px;">
             <tr>
-              <th class="ps-4">Código / Secuencial</th>
+              <th style="width: 50px;" class="ps-4 text-center"></th>
+              <th>Código / Secuencial</th>
               <th>Tipo</th>
               <th>Fecha de Registro</th>
               <th>Glosa / Descripción</th>
@@ -60,8 +61,14 @@
           <tbody>
             <ng-container *ngFor="let asiento of asientos; let i = index">
               <!-- Fila Principal -->
-              <tr>
-                <td class="ps-4">
+              <tr (click)="toggleAsiento(asiento.id)" style="cursor: pointer; transition: background-color 0.2s;" [class.table-light]="asientosExpandidos[asiento.id]">
+                <!-- Icono de Control -->
+                <td class="ps-4 text-center text-muted" style="font-size: 14px;">
+                  <i class="bi" 
+                     [class.bi-chevron-right]="!asientosExpandidos[asiento.id]" 
+                     [class.bi-chevron-down]="asientosExpandidos[asiento.id]"></i>
+                </td>
+                <td>
                   <span class="fw-bold text-indigo" style="color: #4f46e5;">{{ asiento.numero_secuencial || 'SIN CÓDIGO (Borrador)' }}</span>
                   <span *ngIf="asiento.asiento_origen_id" class="d-block small text-muted">
                     <i class="bi bi-link-45deg"></i> Origen ID: {{ asiento.asiento_origen_id }}
@@ -92,21 +99,29 @@
                   {{ (asiento.historial && asiento.historial[asiento.historial.length-1]?.usuario_email) || 'Desconocido' }}
                 </td>
                 <td class="text-center">
-                  <!-- Botón de Cambio de Estado / Reverso -->
+                  <!-- Botón de Contabilizar (Borrador) -->
                   <button 
-                    *ngIf="asiento.estado !== 'Anulado'"
-                    (click)="gestionarCambioEstado(asiento)"
-                    [disabled]="usuarioRole === 'auxiliar'"
+                    *ngIf="asiento.estado === 'Borrador'"
+                    (click)="contabilizarAsiento(asiento.id)"
+                    [disabled]="usuarioRole !== 'contador'"
                     class="btn btn-sm px-3 py-2 fw-bold w-100 transition-all rounded-3 shadow-xs"
-                    [class.btn-indigo]="asiento.estado === 'Borrador'"
-                    [class.btn-outline-danger]="asiento.estado === 'Contabilizado'"
-                    [style.background]="asiento.estado === 'Borrador' ? 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)' : ''"
-                    [style.color]="asiento.estado === 'Borrador' ? 'white' : ''"
-                    [title]="usuarioRole === 'auxiliar' ? 'Sólo el Contador tiene permisos para cambiar estados' : ''"
+                    style="background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); color: white; border: none;"
+                    [title]="usuarioRole !== 'contador' ? 'Sólo el Contador tiene permisos para cambiar estados' : ''"
                   >
-                    <span *ngIf="asiento.estado === 'Borrador'"><i class="bi bi-check2-square me-1"></i> Contabilizar</span>
-                    <span *ngIf="asiento.estado === 'Contabilizado'"><i class="bi bi-arrow-left-right me-1"></i> Anular y Reversar</span>
+                    <i class="bi bi-check2-square me-1"></i> Contabilizar
                   </button>
+
+                  <!-- Botón de Reverso (Contabilizado) -->
+                  <button 
+                    *ngIf="asiento.estado === 'Contabilizado'"
+                    (click)="$event.stopPropagation(); gestionarCambioEstado(asiento)"
+                    [disabled]="usuarioRole !== 'contador'"
+                    class="btn btn-sm px-3 py-2 fw-bold w-100 transition-all rounded-3 shadow-xs btn-outline-danger"
+                    [title]="usuarioRole !== 'contador' ? 'Sólo el Contador tiene permisos para cambiar estados' : ''"
+                  >
+                    <i class="bi bi-arrow-left-right me-1"></i> Anular y Reversar
+                  </button>
+
                   <span *ngIf="asiento.estado === 'Anulado'" class="text-muted small fw-semibold">
                     <i class="bi bi-slash-circle me-1 text-danger"></i> Sin Acciones
                   </span>
@@ -114,8 +129,8 @@
               </tr>
               
               <!-- Fila Secundaria: Detalles colapsables (Líneas e Historial) -->
-              <tr style="background-color: #f8fafc;">
-                <td colspan="7" class="px-4 py-3 border-0">
+              <tr *ngIf="asientosExpandidos[asiento.id]" style="background-color: #f8fafc;">
+                <td colspan="8" class="px-4 py-3 border-0">
                   <div class="row g-3">
                     <!-- Columnas de Asiento (Detalles de Cuentas) -->
                     <div class="col-md-8">
@@ -163,7 +178,7 @@
               </tr>
             </ng-container>
             <tr *ngIf="asientos.length === 0">
-              <td colspan="7" class="text-center py-5 text-muted">
+              <td colspan="8" class="text-center py-5 text-muted">
                 <i class="bi bi-folder2-open fs-1 d-block mb-3"></i>
                 No se han registrado asientos contables en el sistema.
               </td>

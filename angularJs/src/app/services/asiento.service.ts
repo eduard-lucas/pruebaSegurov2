@@ -39,4 +39,10 @@ export class AsientoService {
       tap(() => this.listarAsientos()) // Refrescar la cola automáticamente tras el cambio
     );
   }
+
+  contabilizar(id: number): Observable<any> {
+    return this.http.put<any>(`${this.apiUrl}/${id}/contabilizar`, {}).pipe(
+      tap(() => this.listarAsientos())
+    );
+  }
 }

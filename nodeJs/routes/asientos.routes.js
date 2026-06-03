@@ -15,4 +15,7 @@ router.post('/', verificarToken, asientoController.crearAsiento);
 // Cambiar estado del asiento (Solo Contador)
 router.put('/:id/estado', verificarToken, requerirRol(['contador']), asientoController.cambiarEstadoAsiento);
 
+// Contabilizar asiento (Solo Contador)
+router.put('/:id/contabilizar', verificarToken, requerirRol(['contador']), asientoController.contabilizarAsiento);
+
 module.exports = router;
