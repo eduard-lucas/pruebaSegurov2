@@ -1,0 +1,24 @@
+# ==========================================
+# IGNORAR ARCHIVOS DE ANGULAR (frontend)
+# ==========================================
+angularJs/node_modules/
+angularJs/.angular/
+angularJs/dist/
+angularJs/.tmp/
+angularJs/.sourcemaps/
+
+# ==========================================
+# IGNORAR ARCHIVOS DE NODE.JS (backend)
+# ==========================================
+nodeJs/node_modules/
+nodeJs/.env
+nodeJs/logs/
+nodeJs/npm-debug.log*
+
+# ==========================================
+# ARCHIVOS DE CONFIGURACIÓN DEL EDITOR / OS
+# ==========================================
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

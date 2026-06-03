@@ -1,0 +1,194 @@
+/* =====================================================
+   Sistema Contable ERP - Estilos Globales Premium
+   ===================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
+
+/* Reset y tipografía global */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Outfit', sans-serif !important;
+  background-color: #f1f5f9;
+  color: #1e293b;
+  scroll-behavior: smooth;
+}
+
+/* =====================================================
+   Animaciones y transiciones suaves
+   ===================================================== */
+.transition-all {
+  transition: all 0.2s ease-in-out !important;
+}
+
+.btn {
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease !important;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15) !important;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(0px);
+}
+
+/* =====================================================
+   Estilos de la Barra de Navegación
+   ===================================================== */
+.navbar-brand span {
+  background: linear-gradient(135deg, #c7d2fe 0%, #e879f9 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* =====================================================
+   Tarjetas
+   ===================================================== */
+.card {
+  transition: box-shadow 0.2s ease;
+}
+
+/* =====================================================
+   Tabla de la Cola de Asientos
+   ===================================================== */
+.table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.table tbody tr:hover > td {
+  background-color: rgba(99, 102, 241, 0.04);
+}
+
+/* =====================================================
+   Inputs y controles de formulario
+   ===================================================== */
+.form-control:focus,
+.form-select:focus {
+  border-color: #6366f1 !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15) !important;
+  outline: none;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  opacity: 0.6;
+}
+
+/* =====================================================
+   Badges de Estado
+   ===================================================== */
+.bg-warning-subtle { background-color: rgba(245, 158, 11, 0.12) !important; }
+.bg-success-subtle { background-color: rgba(16, 185, 129, 0.12) !important; }
+.bg-danger-subtle  { background-color: rgba(239, 68, 68, 0.12) !important; }
+
+.text-warning { color: #d97706 !important; }
+.text-success { color: #059669 !important; }
+.text-danger  { color: #dc2626 !important; }
+
+/* =====================================================
+   Modal Premium
+   ===================================================== */
+.modal-backdrop {
+  background-color: rgba(0, 0, 0, 0.65) !important;
+  backdrop-filter: blur(4px);
+}
+
+.modal-content {
+  animation: slideInModal 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes slideInModal {
+  from {
+    opacity: 0;
+    transform: translateY(-30px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* =====================================================
+   Scrollbar personalizada
+   ===================================================== */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* =====================================================
+   Alertas animadas
+   ===================================================== */
+.alert {
+  animation: fadeInAlert 0.3s ease;
+}
+
+@keyframes fadeInAlert {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* =====================================================
+   Loading spinner
+   ===================================================== */
+.spinner-border-sm {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* =====================================================
+   Utilidades adicionales
+   ===================================================== */
+.text-indigo {
+  color: #6366f1 !important;
+}
+
+.shadow-xs {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.rounded-4 {
+  border-radius: 1rem !important;
+}
+
+/* Sticky header en tablas del modal */
+.sticky-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: #f8fafc;
+}
+
+/* Alineación personalizada para el borde lateral en auditoría */
+.border-end-lg {
+  border-right: 1px solid #e2e8f0;
+}
+
+@media (max-width: 768px) {
+  .border-end-lg {
+    border-right: none;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+}

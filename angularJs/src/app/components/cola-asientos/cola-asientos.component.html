@@ -1,0 +1,352 @@
+<div class="min-vh-100 bg-light" style="font-family: 'Outfit', sans-serif;">
+  <!-- Barra de Navegación Premium -->
+  <nav class="navbar navbar-expand-lg navbar-dark shadow-sm py-3 mb-4" style="background: linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%);">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand d-flex align-items-center fw-bold text-white fs-4" [routerLink]="['/asientos']">
+        <div class="d-flex align-items-center justify-content-center rounded-3 me-2" style="width: 40px; height: 40px; background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);">
+          <i class="bi bi-wallet2 text-white fs-5"></i>
+        </div>
+        <span>Contabilidad ERP</span>
+      </a>
+      <div class="d-flex align-items-center gap-3">
+        <div class="text-end text-white-50 d-none d-md-block">
+          <span class="d-block small text-white fw-semibold">{{ usuarioEmail }}</span>
+          <span class="badge text-uppercase bg-info text-dark" style="font-size: 10px; font-weight: 700;">{{ usuarioRole }}</span>
+        </div>
+        <button class="btn btn-outline-light border-0 rounded-circle" (click)="logout()" title="Cerrar Sesión">
+          <i class="bi bi-box-arrow-right fs-4"></i>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container pb-5">
+    <!-- Encabezado de la página -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 gap-3">
+      <div>
+        <h2 class="fw-bold text-slate-800 m-0" style="color: #1e293b;">Cola de Asientos Contables</h2>
+        <p class="text-muted small m-0">Consulte, apruebe y reviene transacciones en el Libro Diario</p>
+      </div>
+      <a [routerLink]="['/crear']" class="btn btn-success px-4 py-3 fw-bold rounded-3 shadow d-flex align-items-center" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border: none;">
+        <i class="bi bi-plus-lg me-2"></i> Nuevo Asiento (Borrador)
+      </a>
+    </div>
+
+    <!-- Alertas -->
+    <div *ngIf="errorMessage" class="alert alert-danger border-0 shadow-sm p-3 mb-4 rounded-3 d-flex align-items-center">
+      <i class="bi bi-exclamation-octagon-fill me-2 fs-5 text-danger"></i>
+      <span class="fw-semibold text-danger">{{ errorMessage }}</span>
+    </div>
+    <div *ngIf="successMessage" class="alert alert-success border-0 shadow-sm p-3 mb-4 rounded-3 d-flex align-items-center">
+      <i class="bi bi-check-circle-fill me-2 fs-5 text-success"></i>
+      <span class="fw-semibold text-success">{{ successMessage }}</span>
+    </div>
+
+    <!-- Tabla de Cola de Asientos -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="bg-light text-secondary uppercase fw-semibold" style="font-size: 13px;">
+            <tr>
+              <th class="ps-4">Código / Secuencial</th>
+              <th>Tipo</th>
+              <th>Fecha de Registro</th>
+              <th>Glosa / Descripción</th>
+              <th>Estado</th>
+              <th>Creado Por</th>
+              <th class="text-center" style="width: 180px;">Acción de Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <ng-container *ngFor="let asiento of asientos; let i = index">
+              <!-- Fila Principal -->
+              <tr>
+                <td class="ps-4">
+                  <span class="fw-bold text-indigo" style="color: #4f46e5;">{{ asiento.numero_secuencial || 'SIN CÓDIGO (Borrador)' }}</span>
+                  <span *ngIf="asiento.asiento_origen_id" class="d-block small text-muted">
+                    <i class="bi bi-link-45deg"></i> Origen ID: {{ asiento.asiento_origen_id }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge" [class.bg-primary]="asiento.tipo === 'Diario'" [class.bg-success]="asiento.tipo === 'Ingreso'" [class.bg-warning]="asiento.tipo === 'Egreso'">
+                    {{ asiento.tipo }}
+                  </span>
+                </td>
+                <td class="small text-muted">
+                  {{ asiento.fecha_registro | date:'dd/MM/yyyy HH:mm' }}
+                </td>
+                <td style="max-width: 300px;" class="text-truncate" [title]="asiento.descripcion_glosa">
+                  {{ asiento.descripcion_glosa }}
+                </td>
+                <td>
+                  <!-- Badge del estado actual -->
+                  <span class="badge px-3 py-2 fw-semibold" 
+                        [class.bg-warning-subtle]="asiento.estado === 'Borrador'" [class.text-warning]="asiento.estado === 'Borrador'"
+                        [class.bg-success-subtle]="asiento.estado === 'Contabilizado'" [class.text-success]="asiento.estado === 'Contabilizado'"
+                        [class.bg-danger-subtle]="asiento.estado === 'Anulado'" [class.text-danger]="asiento.estado === 'Anulado'"
+                        style="border-radius: 8px;">
+                    {{ asiento.estado }}
+                  </span>
+                </td>
+                <td class="small text-muted">
+                  {{ (asiento.historial && asiento.historial[asiento.historial.length-1]?.usuario_email) || 'Desconocido' }}
+                </td>
+                <td class="text-center">
+                  <!-- Botón de Cambio de Estado / Reverso -->
+                  <button 
+                    *ngIf="asiento.estado !== 'Anulado'"
+                    (click)="gestionarCambioEstado(asiento)"
+                    [disabled]="usuarioRole === 'auxiliar'"
+                    class="btn btn-sm px-3 py-2 fw-bold w-100 transition-all rounded-3 shadow-xs"
+                    [class.btn-indigo]="asiento.estado === 'Borrador'"
+                    [class.btn-outline-danger]="asiento.estado === 'Contabilizado'"
+                    [style.background]="asiento.estado === 'Borrador' ? 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)' : ''"
+                    [style.color]="asiento.estado === 'Borrador' ? 'white' : ''"
+                    [title]="usuarioRole === 'auxiliar' ? 'Sólo el Contador tiene permisos para cambiar estados' : ''"
+                  >
+                    <span *ngIf="asiento.estado === 'Borrador'"><i class="bi bi-check2-square me-1"></i> Contabilizar</span>
+                    <span *ngIf="asiento.estado === 'Contabilizado'"><i class="bi bi-arrow-left-right me-1"></i> Anular y Reversar</span>
+                  </button>
+                  <span *ngIf="asiento.estado === 'Anulado'" class="text-muted small fw-semibold">
+                    <i class="bi bi-slash-circle me-1 text-danger"></i> Sin Acciones
+                  </span>
+                </td>
+              </tr>
+              
+              <!-- Fila Secundaria: Detalles colapsables (Líneas e Historial) -->
+              <tr style="background-color: #f8fafc;">
+                <td colspan="7" class="px-4 py-3 border-0">
+                  <div class="row g-3">
+                    <!-- Columnas de Asiento (Detalles de Cuentas) -->
+                    <div class="col-md-8">
+                      <div class="card border-0 shadow-xs p-3" style="border-radius: 12px; background: white;">
+                        <h6 class="fw-bold text-muted small uppercase mb-2"><i class="bi bi-calculator me-1"></i>Detalle Contable del Asiento</h6>
+                        <table class="table table-sm table-borderless align-middle mb-0 small">
+                          <thead>
+                            <tr class="border-bottom text-muted">
+                              <th>Cuenta</th>
+                              <th class="text-end" style="width: 120px;">Debe ($)</th>
+                              <th class="text-end" style="width: 120px;">Haber ($)</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr *ngFor="let linea of asiento.lineas">
+                              <td>{{ linea.cuenta_nombre }} <span class="badge bg-light text-dark small" style="font-size: 8px;">{{ linea.cuenta_tipo }}</span></td>
+                              <td class="text-end fw-bold text-slate-700">${{ linea.debe | number:'1.2-2' }}</td>
+                              <td class="text-end fw-bold text-slate-700">${{ linea.haber | number:'1.2-2' }}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                    <!-- Auditoría de Estados -->
+                    <div class="col-md-4">
+                      <div class="card border-0 shadow-xs p-3" style="border-radius: 12px; background: white;">
+                        <h6 class="fw-bold text-muted small uppercase mb-2"><i class="bi bi-clock-history me-1"></i>Auditoría de Estados</h6>
+                        <div class="position-relative ps-3 border-start" style="font-size: 11px;">
+                          <div *ngFor="let hist of asiento.historial" class="mb-2 position-relative">
+                            <!-- Bullet -->
+                            <div class="position-absolute rounded-circle" 
+                                 [class.bg-warning]="hist.estado === 'Borrador'"
+                                 [class.bg-success]="hist.estado === 'Contabilizado'"
+                                 [class.bg-danger]="hist.estado === 'Anulado'"
+                                 style="width: 8px; height: 8px; left: -19px; top: 4px;"></div>
+                            <span class="fw-bold text-slate-800">{{ hist.estado }}</span> - 
+                            <span class="text-muted">{{ hist.created_at | date:'dd/MM/yy HH:mm' }}</span>
+                            <div class="text-muted-light">{{ hist.usuario_email }}</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </ng-container>
+            <tr *ngIf="asientos.length === 0">
+              <td colspan="7" class="text-center py-5 text-muted">
+                <i class="bi bi-folder2-open fs-1 d-block mb-3"></i>
+                No se han registrado asientos contables en el sistema.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: PROCESO DE ANULACIÓN Y REVERSO CONTABLE -->
+  <!-- ========================================== -->
+  <div class="modal fade" id="modalReverso" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="modalReversoLabel" aria-hidden="true" style="font-family: 'Outfit', sans-serif;">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        
+        <div class="modal-header border-0 text-white py-3 px-4" style="background: linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%); border-top-left-radius: 20px; border-top-right-radius: 20px;">
+          <h5 class="modal-title fw-bold" id="modalReversoLabel"><i class="bi bi-arrow-left-right me-2 text-warning"></i>Proceso de Anulación y Reverso Contable</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body p-4 bg-light">
+          <div class="row g-4">
+            
+            <!-- SECCIÓN 1: VISTA HISTÓRICA (SOLO LECTURA) -->
+            <div class="col-lg-5 border-end-lg">
+              <div class="card border-0 shadow-sm p-3 h-100 bg-white" style="border-radius: 14px;">
+                <div class="badge bg-secondary-subtle text-secondary px-3 py-2 fw-bold mb-3 d-inline-block rounded-2" style="font-size: 12px; width: fit-content;">
+                  SECCIÓN 1: ASIENTO ORIGINAL (LECTURA)
+                </div>
+                <h6 class="fw-bold text-slate-800 mb-2">Asiento ID: {{ asientoSeleccionado?.id }} - {{ asientoSeleccionado?.numero_secuencial }}</h6>
+                <p class="small text-muted mb-3"><strong>Glosa original:</strong> {{ asientoSeleccionado?.descripcion_glosa }}</p>
+                
+                <div class="table-responsive">
+                  <table class="table table-sm table-striped align-middle small mb-0">
+                    <thead class="bg-light">
+                      <tr>
+                        <th>Cuenta Contable</th>
+                        <th class="text-end" style="width: 100px;">Debe ($)</th>
+                        <th class="text-end" style="width: 100px;">Haber ($)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let linea of lineasOriginales">
+                        <td>{{ linea.cuenta_nombre }}</td>
+                        <td class="text-end text-slate-700">
+                          <input type="text" class="form-control form-control-sm text-end border-0 bg-transparent p-0 fw-semibold" [value]="linea.debe | number:'1.2-2'" readonly>
+                        </td>
+                        <td class="text-end text-slate-700">
+                          <input type="text" class="form-control form-control-sm text-end border-0 bg-transparent p-0 fw-semibold" [value]="linea.haber | number:'1.2-2'" readonly>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="alert alert-warning border-0 p-3 mt-4 rounded-3 small">
+                  <i class="bi bi-info-circle-fill me-2"></i>
+                  <strong>Nota contable:</strong> Al confirmar, el sistema generará automáticamente un <strong>Asiento de Reverso (Diario)</strong> que intercambia las columnas del Debe y Haber para anular los saldos originales.
+                </div>
+              </div>
+            </div>
+
+            <!-- SECCIÓN 2: OBJETO 2 - NUEVA CORRECCIÓN EDITABLE -->
+            <div class="col-lg-7">
+              <div class="card border-0 shadow-sm p-3 h-100 bg-white" style="border-radius: 14px;">
+                <div class="badge bg-warning-subtle text-warning-dark px-3 py-2 fw-bold mb-3 d-inline-block rounded-2" style="font-size: 12px; width: fit-content; background: rgba(245, 158, 11, 0.1); color: #b45309;">
+                  SECCIÓN 2: NUEVA CORRECCIÓN (EDITABLE)
+                </div>
+                
+                <form [formGroup]="correccionForm">
+                  <!-- Cabecera Corrección -->
+                  <div class="row g-2 mb-3">
+                    <div class="col-md-4">
+                      <label class="form-label small fw-semibold text-muted">Tipo Comprobante</label>
+                      <select formControlName="tipo" class="form-select form-select-sm border-2" style="border-radius: 8px;">
+                        <option value="Diario">Diario</option>
+                        <option value="Ingreso">Ingreso</option>
+                        <option value="Egreso">Egreso</option>
+                      </select>
+                    </div>
+                    <div class="col-md-8">
+                      <label class="form-label small fw-semibold text-muted">Glosa de Corrección</label>
+                      <input type="text" formControlName="descripcion_glosa" class="form-control form-control-sm border-2" placeholder="Digite la glosa de la corrección..." style="border-radius: 8px;">
+                    </div>
+                  </div>
+
+                  <!-- Líneas Corrección -->
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small fw-bold text-slate-800">Líneas de la Corrección</span>
+                    <button type="button" class="btn btn-xs btn-primary px-2 py-1 small rounded" (click)="agregarLineaCorr()">
+                      <i class="bi bi-plus-lg"></i> Agregar
+                    </button>
+                  </div>
+
+                  <div class="table-responsive" style="max-height: 200px; overflow-y: auto;">
+                    <table class="table table-sm align-middle mb-0" style="font-size: 12px;">
+                      <thead class="bg-light sticky-top">
+                        <tr>
+                          <th style="width: 45%;">Cuenta Contable</th>
+                          <th style="width: 23%;">Debe ($)</th>
+                          <th style="width: 23%;">Haber ($)</th>
+                          <th style="width: 9%;" class="text-center"></th>
+                        </tr>
+                      </thead>
+                      <tbody formArrayName="lineas">
+                        <tr *ngFor="let control of lineasCorr.controls; let j = index" [formGroupName]="j">
+                          <!-- Cuenta Selector -->
+                          <td>
+                            <select formControlName="cuenta_contable_id" class="form-select form-select-sm border-2 py-0" style="border-radius: 6px; height: 28px;">
+                              <option value="" disabled>Seleccione cuenta...</option>
+                              <option *ngFor="let c of cuentas" [value]="c.id">
+                                {{ c.name }}
+                              </option>
+                            </select>
+                          </td>
+                          <!-- Debe -->
+                          <td>
+                            <input type="number" formControlName="debe" class="form-control form-control-sm text-end border-2 py-0" min="0" step="0.01" style="border-radius: 6px; height: 28px;">
+                          </td>
+                          <!-- Haber -->
+                          <td>
+                            <input type="number" formControlName="haber" class="form-control form-control-sm text-end border-2 py-0" min="0" step="0.01" style="border-radius: 6px; height: 28px;">
+                          </td>
+                          <!-- Eliminar -->
+                          <td class="text-center">
+                            <button type="button" class="btn btn-link text-danger p-0" (click)="removerLineaCorr(j)" title="Remover línea">
+                              <i class="bi bi-trash-fill fs-6"></i>
+                            </button>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <!-- Panel Sumas Corrección -->
+                  <div class="card p-2 border-0 bg-light mt-3" style="border-radius: 10px; font-size: 12px;">
+                    <div class="d-flex justify-content-between mb-1">
+                      <span class="text-muted fw-semibold">Total Debe Corrección:</span>
+                      <span class="fw-bold">${{ totalDebeCorr | number:'1.2-2' }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1">
+                      <span class="text-muted fw-semibold">Total Haber Corrección:</span>
+                      <span class="fw-bold">${{ totalHaberCorr | number:'1.2-2' }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between border-top pt-1 fw-bold" [class.text-danger]="desescuadradoCorr" [class.text-success]="!desescuadradoCorr">
+                      <span>Diferencia:</span>
+                      <span>${{ (totalDebeCorr - totalHaberCorr) | number:'1.2-2' }}</span>
+                    </div>
+                  </div>
+
+                  <!-- Alerta cuadre corrección -->
+                  <div *ngIf="desescuadradoCorr" class="alert alert-danger border-0 p-2 mt-2 rounded-2 text-center small" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.15); color: #dc2626;">
+                    ⚠️ El nuevo asiento debe estar cuadrado.
+                  </div>
+                  <div *ngIf="!desescuadradoCorr" class="alert alert-success border-0 p-2 mt-2 rounded-2 text-center small" style="background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.15); color: #16a34a;">
+                    ✓ El asiento de corrección está cuadrado.
+                  </div>
+
+                </form>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="modal-footer border-0 bg-light px-4 py-3" style="border-bottom-left-radius: 20px; border-bottom-right-radius: 20px;">
+          <button type="button" class="btn btn-outline-secondary px-4 fw-semibold rounded-3" data-bs-dismiss="modal" [disabled]="loadingAccion">Cancelar</button>
+          <button 
+            type="button" 
+            class="btn btn-warning px-4 fw-bold rounded-3 shadow text-dark" 
+            (click)="confirmarReversoYCorreccion()"
+            [disabled]="loadingAccion || desescuadradoCorr"
+          >
+            <span *ngIf="!loadingAccion"><i class="bi bi-check-circle me-1"></i>Confirmar Reverso y Corrección</span>
+            <span *ngIf="loadingAccion" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+            <span *ngIf="loadingAccion">Procesando...</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
