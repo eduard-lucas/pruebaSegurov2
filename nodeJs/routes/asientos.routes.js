@@ -1,21 +1,30 @@
-const express = require('express');
-const router = express.Router();
-const asientoController = require('../controllers/asiento.controller');
-const { verificarToken, requerirRol } = require('../middlewares/auth.middleware');
+//(Capa de Infraestructura / Adaptador HTTP)
+// routes/asientos.routes.js
+import { Router } from 'express';
+import {
+  getAsientos,
+  getAsientoLineas,
+  crearAsiento,
+  cambiarEstadoAsiento,
+  contabilizarAsiento,
+} from '../controllers/asiento.controller.js';
+import { verificarToken, requerirRol } from '../middlewares/auth.middleware.js';
+
+const router = Router();
 
 // Listar todos los asientos (Auxiliar o Contador)
-router.get('/', verificarToken, asientoController.getAsientos);
+router.get('/', verificarToken, getAsientos);
 
 // Obtener líneas de un asiento (Auxiliar o Contador)
-router.get('/:id/lineas', verificarToken, asientoController.getAsientoLineas);
+router.get('/:id/lineas', verificarToken, getAsientoLineas);
 
 // Crear un asiento (Auxiliar o Contador)
-router.post('/', verificarToken, asientoController.crearAsiento);
+router.post('/', verificarToken, crearAsiento);
 
 // Cambiar estado del asiento (Solo Contador)
-router.put('/:id/estado', verificarToken, requerirRol(['contador']), asientoController.cambiarEstadoAsiento);
+router.put('/:id/estado', verificarToken, requerirRol(['contador']), cambiarEstadoAsiento);
 
 // Contabilizar asiento (Solo Contador)
-router.put('/:id/contabilizar', verificarToken, requerirRol(['contador']), asientoController.contabilizarAsiento);
+router.put('/:id/contabilizar', verificarToken, requerirRol(['contador']), contabilizarAsiento);
 
-module.exports = router;
+export default router;

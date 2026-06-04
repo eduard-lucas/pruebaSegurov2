@@ -1,12 +1,17 @@
-const { Pool } = require('pg');
-require('dotenv').config();
+// config/database.js
+import pg from 'pg';
+import dotenv from 'dotenv';
+
+dotenv.config();
+
+const { Pool } = pg;
 
 const pool = new Pool({
-  user: process.env.PGUSER,
-  host: process.env.PGHOST,
+  user:     process.env.PGUSER,
+  host:     process.env.PGHOST,
   database: process.env.PGDATABASE,
   password: process.env.PGPASSWORD,
-  port: process.env.PGPORT || 5432,
+  port:     process.env.PGPORT || 5432,
 });
 
 pool.on('connect', () => {
@@ -18,7 +23,5 @@ pool.on('error', (err) => {
   process.exit(-1);
 });
 
-module.exports = {
-  pool,
-  query: (text, params) => pool.query(text, params),
-};
+export { pool };
+export const query = (text, params) => pool.query(text, params);

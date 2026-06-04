@@ -1,0 +1,128 @@
+Este paso pertenece 100% a Node.js (Backend).
+
+Toda esta refactorización de la lógica contable (el manejo de la base de datos PostgreSQL, la validación de la partida doble y el reverso de los asientos) ocurre exclusivamente en el servidor API. Tu frontend en Angular no tiene acceso directo a la base de datos ni procesa estos archivos.
+
+Para que te quede perfecto según el estándar de microservicios de la empresa (NEO-CORE), debes colocar estos tres archivos dentro de la estructura de carpetas de tu proyecto backend:
+
+asiento.service.js (Capa de Aplicación / Lógica Pura)
+
+¿Dónde va? En src/application/services/
+
+Contiene la matemática contable y las reglas de negocio.
+
+asiento.repository.js (Capa de Infraestructura / Persistencia)
+
+¿Dónde va? En src/infrastructure/persistence/
+
+Contiene el pool de conexión y las consultas SQL a la base de datos.
+
+asiento.controller.js (Capa de Infraestructura / Adaptador HTTP)
+
+¿Dónde va? En src/infrastructure/adapters/
+
+Recibe el req y res de Express y llama al servicio.
+
+Resumen:
+Olvídate de Angular por ahora. Todo este trabajo se hace dentro de tu repositorio de Node.js. Ve a tu backend, busca la carpeta src/, distribuye estos archivos en sus respectivas capas y asegúrate de que el package.json del backend tenga el "type": "module".
+
+------------------
+¡Tu código está excelente! Está completamente migrado a ES Modules (ESM) y respeta de forma estricta el aislamiento de capas de la Arquitectura Hexagonal. Ya no hay rastro de module.exports ni de require(), y todas las importaciones locales tienen su extensión .js como exige Node.js de forma nativa.
+
+Hagamos una validación técnica y de control de calidad quirúrgica archivo por archivo:
+
+1. Validación de asiento.service.js (Capa de Aplicación)
+Lo que está perfecto: * Aislamiento absoluto: No maneja objetos req ni res de Express. Es lógica contable pura.
+
+Manejo Seguro de Transacciones: El uso de BEGIN, COMMIT y ROLLBACK con el client extraído del pool garantiza que si falla la inserción de una sola línea contable, todo el asiento se revierte para no corromper la base de datos.
+
+Control de Flotantes: En la validación del cuadre usas Math.abs(sumaDebe - sumaHaber) > 0.009, lo cual es la mejor práctica en JavaScript para evitar los errores de precisión de punto flotante de los decimales (0.1 + 0.2 !== 0.3).
+
+Lógica del Reverso: El mapeo cruzado (debe: linea.haber, haber: linea.debe) invertirá las columnas de forma matemática exacta al anular.
+
+2. Validación de asiento.repository.js (Capa de Infraestructura - Persistencia)
+Lo que está perfecto:
+
+Consultas parametrizadas nativas SQL ($1, $2), lo que previene por completo ataques de Inyección SQL.
+
+Separación limpia: solo se encarga de hablar con la base de datos PostgreSQL.
+
+
+
+2. Validación de asiento.repository.js (Capa de Infraestructura - Persistencia)
+Lo que está perfecto:
+
+Consultas parametrizadas nativas SQL ($1, $2), lo que previene por completo ataques de Inyección SQL.
+
+Separación limpia: solo se encarga de hablar con la base de datos PostgreSQL.
+
+⚠️ OBSERVACIÓN CRÍTICA (El peligro de las Zonas Horarias):
+En las funciones generarSecuencial y validarPeriodoAbierto ejecutas esto:
+
+JavaScript
+const fecha = new Date(fechaRegistro);
+const anio  = fecha.getFullYear();
+const mes   = fecha.getMonth() + 1;
+Si fechaRegistro llega desde el frontend como un string plano (por ejemplo: "2026-06-01"), Node.js por defecto interpretará esa fecha como Medianoche UTC (2026-06-01T00:00:00.000Z).
+
+Al ejecutar tu servidor local o en producción bajo la zona horaria de Ecuador (GMT-5), la máquina restará 5 horas para convertirlo a hora local, transformándolo internamente en 2026-05-31T19:00:00-05:00.
+
+El problema: fecha.getMonth() + 1 te devolverá 5 (Mayo) en lugar de 6 (Junio), lo que causará que el secuencial se genere con el prefijo del mes equivocado o falle la validación del periodo contable si un mes ya está cerrado.
+
+Cómo solucionarlo de forma segura (Sin librerías pesadas):
+Como fechaRegistro suele ser un string en formato YYYY-MM-DD, es mucho más seguro romper el string directamente para evitar desfases de horas:
+
+JavaScript
+// Reemplaza el bloque de extracción de año y mes en el repositorio por esto:
+const [anioStr, mesStr] = fechaRegistro.split('-');
+const anio = parseInt(anioStr, 10);
+const mes  = parseInt(mesStr, 10);
+Haciendo esto con .split('-'), no importa la zona horaria del servidor; si el string dice "06", el mes siempre será 6.
+
+3. Validación de tu tercer bloque (Rutas / Controlador)
+El tercer bloque que me pasaste es en realidad tu archivo de Rutas (routes/asientos.routes.js). Está impecable:
+
+Usa correctamente la sintaxis import.
+
+Protege las rutas críticas con middlewares de autenticación (verificarToken) y autorización por roles (requerirRol(['contador'])).
+
+Tu única tarea pendiente aquí:
+Asegúrate de que el archivo físico controllers/asiento.controller.js exista y exporte exactamente las mismas funciones que tus rutas están importando:
+
+getAsientos
+
+getAsientoLineas
+
+crearAsiento
+
+cambiarEstadoAsiento
+
+contabilizarAsiento
+
+Dentro de ese archivo de controlador, la estructura debe ser muy sencilla (recibir req, extraer parámetros, llamar al servicio mediante un try/catch y responder con res.json).
+
+Conclusión y Siguiente Paso
+El código está validado, estructuralmente sano y con un diseño de código limpio excelente. Haz el ajuste del .split('-') en las fechas del repositorio para blindar el sistema contra bugs de zonas horarias, asegúrate de tener el controlador mapeado y procede a levantar el backend con npm run start:dev. ¡Vas por muy buen camino!
+
+============================================================================================================= Ajustar
+Ficha técnica del ajuste de fecha (Zonas Horarias)
+Archivo: repositories/asiento.repository.js
+
+Parámetro / Campo afectado: fechaRegistro (que es el string YYYY-MM-DD enviado desde el cliente).
+
+Puntos exactos en tu código:
+
+En la función generarSecuencial (Líneas 20 a 22):
+
+JavaScript
+const fecha          = new Date(fechaRegistro); // ⚠️ Línea 20
+const anio           = fecha.getFullYear();     // ⚠️ Línea 21
+const mes            = String(fecha.getMonth() + 1).padStart(2, '0'); // ⚠️ Línea 22
+En la función validarPeriodoAbierto (Líneas 50 a 52):
+
+JavaScript
+const fecha = new Date(fechaRegistro); // ⚠️ Línea 50
+const anio  = fecha.getFullYear();     // ⚠️ Línea 51
+const mes   = fecha.getMonth() + 1;     // ⚠️ Línea 52
+Cuando vuelvas a este tema, recordarás que la solución recomendada es reemplazar esos bloques usando un .split('-') directo sobre el string fechaRegistro para evitar que el constructor new Date() desfase las horas por la zona horaria del servidor.
+
+=============================================================================================================

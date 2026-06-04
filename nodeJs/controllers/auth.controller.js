@@ -1,9 +1,16 @@
-const { pool } = require('../config/database');
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
-require('dotenv').config();
+// =============================================================================
+// (Capa de Infraestructura / Adaptador HTTP)
+// CAPA DE INFRAESTRUCTURA — CONTROLADOR HTTP
+// Archivo: controllers/auth.controller.js
+// Responsabilidad: Recibir la petición HTTP, extraer parámetros, delegar al
+//   servicio de autenticación y devolver la respuesta al cliente.
+//   NO contiene lógica de negocio ni acceso directo a la base de datos.
+// =============================================================================
 
-const login = async (req, res) => {
+import { loginService } from '../services/auth.service.js';
+
+// ─── POST /api/auth/login ─────────────────────────────────────────────────────
+export const login = async (req, res) => {
   const { email, clave } = req.body;
 
   if (!email || !clave) {
@@ -11,38 +18,11 @@ const login = async (req, res) => {
   }
 
   try {
-    const result = await pool.query('SELECT * FROM usuarios WHERE email = $1', [email]);
-    if (result.rows.length === 0) {
-      return res.status(400).json({ error: 'Credenciales inválidas. Usuario no registrado.' });
-    }
-
-    const usuario = result.rows[0];
-    const passwordMatch = await bcrypt.compare(clave, usuario.clave);
-    if (!passwordMatch) {
-      return res.status(400).json({ error: 'Credenciales inválidas. Contraseña incorrecta.' });
-    }
-
-    // Firmar token JWT
-    const token = jwt.sign(
-      { id: usuario.id, email: usuario.email, role: usuario.role },
-      process.env.JWT_SECRET || 'supersecretjwtkeyviamatica2026',
-      { expiresIn: '24h' }
-    );
-
-    res.json({
-      token,
-      usuario: {
-        id: usuario.id,
-        email: usuario.email,
-        role: usuario.role,
-      },
-    });
+    const resultado = await loginService({ email, clave });
+    res.json(resultado);
   } catch (error) {
     console.error('Error en el login:', error);
-    res.status(500).json({ error: 'Error interno del servidor durante el inicio de sesión.' });
+    const statusCode = error.statusCode || 500;
+    res.status(statusCode).json({ error: error.message || 'Error interno del servidor durante el inicio de sesión.' });
   }
-};
-
-module.exports = {
-  login,
 };

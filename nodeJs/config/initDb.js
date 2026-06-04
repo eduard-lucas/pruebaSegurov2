@@ -1,5 +1,6 @@
-const { pool } = require('./database');
-const bcrypt = require('bcryptjs');
+// config/initDb.js
+import { pool } from './database.js';
+import bcrypt from 'bcryptjs';
 
 const initDatabase = async () => {
   const client = await pool.connect();
@@ -129,4 +130,4 @@ const initDatabase = async () => {
   }
 };
 
-module.exports = { initDatabase };
+export { initDatabase };

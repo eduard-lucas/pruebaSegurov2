@@ -1,8 +1,18 @@
-const express = require('express');
-const router = express.Router();
-const cuentaController = require('../controllers/cuenta.controller');
-const { verificarToken } = require('../middlewares/auth.middleware');
+// =============================================================================
+// (Capa de Infraestructura / Adaptador HTTP)
+// CAPA DE INFRAESTRUCTURA — RUTAS
+// Archivo: routes/cuentas.routes.js
+// Responsabilidad: Definir los endpoints del catálogo de cuentas contables
+//   y aplicar los middlewares de protección correspondientes.
+// =============================================================================
 
-router.get('/', verificarToken, cuentaController.getCuentas);
+import { Router } from 'express';
+import { getCuentas } from '../controllers/cuenta.controller.js';
+import { verificarToken } from '../middlewares/auth.middleware.js';
 
-module.exports = router;
+const router = Router();
+
+// Listar todas las cuentas contables (Auxiliar o Contador)
+router.get('/', verificarToken, getCuentas);
+
+export default router;

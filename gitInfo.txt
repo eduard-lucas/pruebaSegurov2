@@ -1,0 +1,4 @@
+git status
+"git add ." or  "git add carpeta/archivo.js"
+git commit -m "refactor: migrar backend a ES Modules y organizar módulos por capas"
+git push origin main

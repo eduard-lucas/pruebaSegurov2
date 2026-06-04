@@ -1,0 +1,162 @@
+NOTAS_ARQUITECTURA.md o prompts.txt
+ruta del proyecto "C:\Users\User\Desktop\estudios\viamatica\pruebaSeguro\nodeJs". si me preguntas algo o me vas a responder LargestContentfulPaint, que sea en español y sea entendible.. Actúa como un Desarrollador Táctico bajo la metodología SODA v1.3. Tuvimos un conflicto de módulos porque el resto del proyecto usa CommonJS de forma global. 
+
+
+nodeJs/
+├── repositories/
+│   └── asiento.repository.js   ← NUEVO (Capa Persistencia)
+├── services/
+│   └── asiento.service.js      ← NUEVO (Capa Aplicación)
+└── controllers/
+    └── asiento.controller.js   ← REEMPLAZADO (Capa HTTP)
+Módulo cuentas — Arquitectura Hexagonal ESM
+nodeJs/
+├── repositories/
+│   └── cuenta.repository.js   ← NUEVO
+├── services/
+│   └── cuenta.service.js      ← NUEVO
+├── controllers/
+│   └── cuenta.controller.js   ← MODIFICADO
+└── routes/
+    └── cuentas.routes.js      ← MODIFICADO
+
+ Módulo auth — Arquitectura Hexagonal ESM
+Archivos creados / modificados
+nodeJs/
+├── repositories/
+│   └── auth.repository.js    ← NUEVO
+├── services/
+│   └── auth.service.js       ← NUEVO
+├── controllers/
+│   └── auth.controller.js    ← MODIFICADO
+├── middlewares/
+│   └── auth.middleware.js    ← MODIFICADO
+└── routes/
+    └── auth.routes.js        ← MODIFICADO
+
+
+
+Flujo de dependencias
+controller  →  require('../services/asiento.service')
+service     →  require('../repositories/asiento.repository')
+repository  →  require('../config/database')
+
+cuentas.routes.js
+  → cuenta.controller.js
+      → cuenta.service.js
+          → cuenta.repository.js
+              → config/database.js
+auth.routes.js
+  → auth.controller.js
+      → auth.service.js
+          → auth.repository.js  (query SQL: buscar usuario por email)
+          → bcrypt               (comparar contraseña)
+          → jsonwebtoken         (firmar token)
+  → auth.middleware.js           (verificarToken, requerirRol)
+      → jsonwebtoken             (verificar token)
+
+
+
+
+
+Reescribe los 3 bloques de código que me diste (Repository, Service, Controller) para volver a usar CommonJS estrictamente, manteniendo la Arquitectura Hexagonal intacta.
+
+Reglas de sintaxis a aplicar:
+1. Reemplaza todos los 'import { pool } from ...' por 'const { pool } = require(...)'. Quita las extensiones '.js' de los requires locales si no son necesarias.
+2. En lugar de usar 'export const', usa exports nombrados clásicos al final de cada bloque o antepón 'exports.nombreFuncion = ...'.
+3. Asegúrate de que la comunicación entre las capas use require relativos correctos (ej. el controller requiere al service, y el service requiere al repository).
+
+No toques, alteres, ni optimices la lógica de la partida doble, el correlativo secuencial, ni los reversos de contabilidad. Solo cambia la estructura de exportación/importación.
+
+=================================================================================
+Actúa como un Desarrollador Táctico Senior bajo la metodología SODA v1.3. Vamos a migrar el código seleccionado a ES Modules (ESM) de forma nativa y a estructurarlo bajo Arquitectura Hexagonal estricta. El proyecto es pequeño, por lo que usaremos "type": "module" de Node.js.
+
+REGLA DE ORO DE NEGOCIO: No debes alterar, optimizar ni modificar ni una sola línea de la lógica contable ya validada. Las validaciones de partida doble, el control de periodos abiertos, la verificación de la naturaleza de las cuentas y el flujo matemático del Reverso Automático deben mantenerse EXACTAMENTE IGUALES.
+
+Por favor, refactoriza el código seleccionado dividiéndolo en 3 capas independientes utilizando sintaxis ESM pura (import/export nombrado):
+
+1. Capa de Infraestructura (Persistencia) -> `asiento.repository.js`:
+   - Aloja la conexión al pool de la base de datos.
+   - Implementa funciones exportadas como `export const generarSecuencial = async ...` y `export const validarPeriodoAbierto = async ...`.
+   - Contiene los queries SQL nativos.
+
+2. Capa de Aplicación (Servicios) -> `asiento.service.js`:
+   - Importa las funciones del repositorio usando la extensión obligatoria de ESM: `import { ... } from './asiento.repository.js';`
+   - Aloja la lógica pura de negocio, el procesamiento de los datos del asiento y la lógica del reverso contable.
+   - Esta capa es agnóstica a HTTP (NO maneja objetos 'req' o 'res').
+
+3. Capa de Infraestructura (Controlador HTTP) -> `asiento.controller.js`:
+   - Importa las funciones del servicio: `import { ... } from './asiento.service.js';`
+   - Se reduce a funciones cortas que reciben la petición de Express (`req`), extraen los parámetros, llaman al servicio y retornan la respuesta (`res.json` o `res.status`).
+
+REGLA DE SINTAXIS ESM CRÍTICA: En Node.js con ESM, todas las importaciones relativas locales DEBEN incluir explícitamente la extensión del archivo `.js` (ejemplo: `./asiento.service.js`). No lo olvides.
+
+Entrega el código limpio, dividido en bloques claros con comentarios indicando a qué archivo pertenece cada porción de código para poder crearlos quirúrgicamente.
+
+=================================================================================  auth
+
+
+Por favor, refactoriza por completo el módulo de Autenticación (auth.routers.js, auth.middleware.js y auth.controllers.js) a ES Modules (ESM) nativo. Quiero que esté alineado con el mismo estándar de código limpio y arquitectura modular que aplicamos en el módulo de asientos.
+
+Requisitos estrictos de la empresa:
+
+Capa de Middleware (auth.middleware.js):
+
+Debe migrarse a sintaxis ESM pura utilizando exportaciones nombradas (ej: export const verificarToken = async (req, res, next) => ...).
+
+Si utiliza librerías externas como jsonwebtoken o bcrypt, debes importarlas usando import jwt from 'jsonwebtoken';.
+
+Capa de Controlador (auth.controller.js):
+
+Debe manejar únicamente el ciclo de petición y respuesta HTTP (req, res) para los flujos de login, registro o renovación de tokens.
+
+Exporta funciones nombradas individuales (ej: export const login = async ...).
+
+Si hay lógica compleja de generación de tokens o consultas directas de usuarios en la base de datos, sepárala idealmente en funciones de servicio/repositorio independientes.
+
+Capa de Rutas (auth.routes.js o auth.routers.js):
+
+Cambia completamente el uso de require por import { Router } from 'express'.
+
+Debe importar las funciones del controlador y los middlewares usando estrictamente la extensión .js (ej: import { verificarToken } from '../middlewares/auth.middleware.js';).
+
+Debe terminar con export default router;.
+
+REGLA DE SINTAXIS CRÍTICA: En Node.js con ESM, todas las importaciones locales relativas DEBEN incluir explícitamente la extensión del archivo .js. No lo olvides en ningún archivo.
+
+Aquí tienes mi código actual de Autenticación para refactorizar:
+
+ruta del proyecto "C:\Users\User\Desktop\estudios\viamatica\pruebaSeguro\nodeJs"
+si me preguntas algo o me vas a responder LargestContentfulPaint, que sea en español y sea entendible.
+
+// === CÓDIGO DE MI ARCHIVO DE RUTAS (auth.routers.js) ===
+[Pega aquí tu código actual de rutas de auth]
+
+// === CÓDIGO DE MI MIDDLEWARE (auth.middleware.js) ===
+[Pega aquí tu código actual del middleware]
+
+// === CÓDIGO DE MI CONTROLADOR (auth.controllers.js) ===
+[Pega aquí tu código actual del controlador de auth]
+
+Por favor, devuélveme el código modularizado archivo por archivo, indicando claramente las rutas y nombres de cada uno."
+
+
+=================================================================================  app.js
+Instrucción para el siguiente paso (ejemplo con app.js / server.js):
+"Ya tengo mi carpeta config completamente migrada a ES Modules (ESM). Aquí te dejo el código de database.js e initDb.js como referencia de mi configuración y del esquema de la base de datos.
+
+Ahora, por favor, ayúdame a refactorizar mi archivo principal app.js (o server.js) a ESM.
+
+Requisitos para el archivo principal:
+
+Cambiar todos los require() por import.
+
+Importar Express, los middlewares globales y las rutas de los módulos (auth, cuentas, asientos).
+
+Asegurar que todas las importaciones de archivos locales tengan estrictamente la extensión .js (ej: import { initDatabase } from './config/initDb.js';).
+
+Ejecutar la función initDatabase() antes de levantar el servidor (app.listen) para asegurar que las tablas se verifiquen al arrancar.
+
+Aquí tienes mi código actual de app.js / server.js para refactorizar:
+
+[Pega aquí el contenido de tu archivo principal app.js o server.js]

@@ -1,15 +1,20 @@
-const { query } = require('../config/database');
+// =============================================================================
+// (Capa de Infraestructura / Adaptador HTTP)
+// CAPA DE INFRAESTRUCTURA — CONTROLADOR HTTP
+// Archivo: controllers/cuenta.controller.js
+// Responsabilidad: Recibir la petición HTTP, delegar al servicio y devolver
+//   la respuesta. NO contiene consultas SQL ni lógica de negocio.
+// =============================================================================
 
-const getCuentas = async (req, res) => {
+import { obtenerCuentas } from '../services/cuenta.service.js';
+
+// ─── GET /api/cuentas ────────────────────────────────────────────────────────
+export const getCuentas = async (req, res) => {
   try {
-    const result = await query('SELECT * FROM cuentas_contables ORDER BY id ASC');
-    res.json(result.rows);
+    const cuentas = await obtenerCuentas();
+    res.json(cuentas);
   } catch (error) {
     console.error('Error al obtener cuentas contables:', error);
     res.status(500).json({ error: 'Error del servidor al obtener las cuentas contables.' });
   }
-};
-
-module.exports = {
-  getCuentas,
 };

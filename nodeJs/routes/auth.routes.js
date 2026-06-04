@@ -1,7 +1,17 @@
-const express = require('express');
-const router = express.Router();
-const authController = require('../controllers/auth.controller');
+// =============================================================================
+// (Capa de Infraestructura / Adaptador HTTP)
+// CAPA DE INFRAESTRUCTURA — RUTAS
+// Archivo: routes/auth.routes.js
+// Responsabilidad: Definir los endpoints del módulo de autenticación
+//   y conectarlos con su controlador correspondiente.
+// =============================================================================
 
-router.post('/login', authController.login);
+import { Router } from 'express';
+import { login } from '../controllers/auth.controller.js';
 
-module.exports = router;
+const router = Router();
+
+// Iniciar sesión y obtener token JWT
+router.post('/login', login);
+
+export default router;
